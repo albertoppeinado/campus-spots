@@ -1,13 +1,30 @@
-import { useState } from "react";
-import { FlatList, StyleSheet, Text, TextInput, View } from "react-native";
+import { useState, useRef } from "react";
+import { FlatList, StyleSheet, Text, TextInput, View, ScrollView, Pressable, Switch } from "react-native";
 import { SpotCard } from "@/components/spot-card";
-import { SPOTS } from "@/data/spots";
+import { SPOTS, CATEGORY_EMOJI } from "@/data/spots";
+import type { Category } from "@/data/spots";
 
 export default function Index() {
   const [search, setSearch] = useState("");
   const [favourites, setFavourites] = useState<string[]>([]);
+  const [selectedCategory, setSelectedCategory] = useState<Category | null>(null);
+  const [onlyFavourites, setOnlyFavourites] = useState(false);
+  const [sortAscending, setSortAscending] = useState(true);
+  const listRef = useRef<FlatList<(typeof SPOTS)[number]>>(null);
 
-  const visibleSpots = SPOTS.filter((spot) => spot.name.toLowerCase().includes(search.toLowerCase()));
+  const categories: Category[] = ["sight", "food", "park", "museum", "campus", "supermarket"];
+
+  const visibleSpots = SPOTS.filter((spot) =>
+    spot.name.toLowerCase().includes(search.toLowerCase()) &&
+    (selectedCategory === null || spot.category === selectedCategory) &&
+    (!onlyFavourites || favourites.includes(spot.id))
+  );
+
+  const sortedSpots = [...visibleSpots].sort((a, b) =>
+  sortAscending
+    ? a.name.localeCompare(b.name, "pl")
+    : b.name.localeCompare(a.name, "pl")
+);
 
   function toggleFavourite(id: string) {
     setFavourites((current) =>
@@ -15,32 +32,83 @@ export default function Index() {
     );
   }
 
+  const surpriseMe = () => {
+    if (sortedSpots.length === 0) return;
+
+    const randomIndex = Math.floor(Math.random() * sortedSpots.length);
+
+    listRef.current?.scrollToIndex({
+      index: randomIndex,
+      animated: true,
+      viewPosition: 0.5,
+    });
+  };
+
   return (
     <View style={styles.screen}>
-      <TextInput
-        style={styles.search}
-        placeholder="Search spots…"
-        value={search}
-        onChangeText={setSearch}
-        autoCorrect={false}
-        clearButtonMode="while-editing"
-      />
-      <Text style={styles.subtitle}>
-        {visibleSpots.length} spots · {favourites.length} favourites
-      </Text>
-      <FlatList
-        data={visibleSpots}
-        keyExtractor={(spot) => spot.id}
-        renderItem={({ item }) => (
+      <Text style={styles.subtitle}>{visibleSpots.length} places worth visiting</Text>
+      <TextInput style={styles.search} placeholder="Search spots..." value={search} onChangeText={setSearch} autoCorrect={false} />
+
+      <View style={styles.switchRow}>
+        <Text>Only favourites</Text>
+        <Switch
+          value={onlyFavourites}
+          onValueChange={setOnlyFavourites}
+        />
+      </View>
+
+      <Pressable
+        style={styles.sortButton}
+        onPress={() => setSortAscending(!sortAscending)}
+      >
+        <Text style={styles.sortButtonText}>
+          Order: {sortAscending ? "A to Z" : "Z to A"}
+        </Text>
+      </Pressable>
+
+      <Pressable style={styles.sortButton} onPress={surpriseMe}>
+        <Text style={styles.sortButtonText}>Surprise me!</Text>
+      </Pressable>
+
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.categories} contentContainerStyle={styles.categoryRow}>
+        {categories.map((category) => {
+          const active = selectedCategory === category;
+          return (
+            <Pressable key={category} onPress={() => setSelectedCategory(active ? null : category)}
+              style={[styles.chip, active && styles.activeChip]}>
+              <Text style={[styles.chipText, active && styles.activeChipText]}>
+                {CATEGORY_EMOJI[category]} {category}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </ScrollView>
+
+      <FlatList ref={listRef} data={sortedSpots} keyExtractor={(spot) => spot.id} contentContainerStyle={styles.list} renderItem={({ item }) => (
           <SpotCard
             spot={item}
             isFavourite={favourites.includes(item.id)}
             onToggleFavourite={() => toggleFavourite(item.id)}
           />
         )}
-        ListEmptyComponent={<Text style={styles.empty}>No spots match “{search}”.</Text>}
-        contentContainerStyle={styles.list}
+        ListEmptyComponent={
+          <Text style={styles.empty}>
+            {onlyFavourites
+              ? favourites.length === 0
+                ? "No favourites yet"
+                : "No favourite spots match your search or category."
+              : "No spots match your search or category."}
+          </Text>
+        }
+        onScrollToIndexFailed={({ index, averageItemLength }) => {
+          listRef.current?.scrollToOffset({
+            offset: index * averageItemLength,
+            animated: true,
+          });
+        }}
       />
+
+      <Text style={styles.subtitle}>{favourites.length} favourites</Text>
     </View>
   );
 }
@@ -60,8 +128,33 @@ const styles = StyleSheet.create({
   },
   subtitle: {
     marginHorizontal: 16,
+    marginTop: 12,
     marginBottom: 8,
     color: "#666",
+  },
+  categories: {
+    flexGrow: 0,
+    marginBottom: 8,
+  },
+  chip: {
+    marginLeft: 16,
+    marginBottom: 16,
+    paddingVertical: 20,
+    paddingHorizontal: 27,
+    borderRadius: 20,
+    backgroundColor: "white",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  activeChip: {
+    backgroundColor: "#333",
+  },
+  chipText: {
+    color: "#333",
+    fontSize: 14,
+  },
+  activeChipText: {
+    color: "white",
   },
   list: {
     paddingHorizontal: 16,
@@ -72,80 +165,35 @@ const styles = StyleSheet.create({
     textAlign: "center",
     color: "#666",
   },
-});
-
-/*
-
-// +++++++++++++++
-// + HOMEWORK #2 +
-// +++++++++++++++
-
-import { ScrollView, StyleSheet, Text } from "react-native";
-import { SpotCard } from "@/components/spot-card";
-                // ADDED
-import { SPOTS, Category, CATEGORY_EMOJI } from "@/data/spots";
-
-export default function Index() {
-  // ADDED
-  const categories: Category[] = [
-    "sight",
-    "food",
-    "park",
-    "museum",
-    "campus",
-    "supermarket",
-  ];
-
-  return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
-      <Text style={styles.subtitle}>
-        {SPOTS.length} places worth visiting
-      </Text>
-
-
-      <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-        {categories.map((category) => (
-          <Text key={category} style={{ marginRight: 12 }}>
-            {CATEGORY_EMOJI[category]} {category}
-          </Text>
-        ))}
-      </ScrollView>
-
-      <Text style={styles.subtitle}>
-        {categories
-          .map((category) => {
-            const count = SPOTS.filter(
-              (spot) => spot.category === category
-            ).length;
-
-            return count > 0 ? `${count} ${category}s` : null;
-          })
-          .filter(Boolean)
-          .join(" · ")}
-      </Text>
-
-      {SPOTS.map((spot) => (
-        <SpotCard key={spot.id} spot={spot} />
-      ))}
-    </ScrollView>
-  );
-}
-
-
-const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: "#f6f6f4",
-  },
-  content: {
-    padding: 16,
-  },
-  subtitle: {
-    marginBottom: 16,
+  favourites: {
+    margin: 16,
     color: "#666",
   },
+  switchRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginHorizontal: 16,
+    marginBottom: 8,
+    padding: 10,
+    backgroundColor: "white",
+    borderRadius: 10,
+  },
+  sortButton: {
+    marginHorizontal: 16,
+    marginBottom: 8,
+    padding: 12,
+    borderRadius: 10,
+    backgroundColor: "#333",
+    alignItems: "center",
+  },
+  sortButtonText: {
+    color: "white",
+    fontSize: 14,
+    fontWeight: "600",
+  },
 });
-*/
+
 
 /*
 
