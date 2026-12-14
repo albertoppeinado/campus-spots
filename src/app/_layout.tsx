@@ -2,8 +2,9 @@ import { Stack } from "expo-router";
 
 export default function RootLayout() {
   return (
-    <Stack screenOptions={{ headerTransparent: false }}>
-      <Stack.Screen name="index" options={{ title: "Campus Spots" }} />
+    <Stack>
+      <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+      <Stack.Screen name="spot/[id]" options={{ title: "Spot" }} />
     </Stack>
   );
 }
