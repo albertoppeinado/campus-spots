@@ -6,9 +6,10 @@ interface Props {
   spot: Spot;
   isFavourite: boolean;
   onToggleFavourite: () => void;
+  temperature?: number | null;
 }
 
-export function SpotCard({ spot, isFavourite, onToggleFavourite }: Props) {
+export function SpotCard({ spot, isFavourite, onToggleFavourite, temperature }: Props) {
   return (
     <View style={styles.card}>
       <Link href={{ pathname: "/spot/[id]", params: { id: spot.id } }} asChild>
@@ -19,6 +20,9 @@ export function SpotCard({ spot, isFavourite, onToggleFavourite }: Props) {
             <Text style={styles.description} numberOfLines={2}>
               {spot.description}
             </Text>
+            {temperature !== null && temperature !== undefined && (
+              <Text style={styles.temperature}>{Math.round(temperature)}°C</Text>
+            )}
           </View>
         </Pressable>
       </Link>
@@ -58,6 +62,11 @@ const styles = StyleSheet.create({
   description: {
     marginTop: 2,
     color: "#666",
+  },
+  temperature: {
+    marginTop: 4,
+    fontWeight: "600",
+    color: "#555",
   },
   heart: {
     fontSize: 26,

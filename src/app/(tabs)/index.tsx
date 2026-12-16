@@ -3,6 +3,7 @@ import { FlatList, StyleSheet, Text, TextInput, View, ScrollView, Pressable, Swi
 import { SpotCard } from "@/components/spot-card";
 import { SPOTS, CATEGORY_EMOJI } from "@/data/spots";
 import type { Category } from "@/data/spots";
+import { useSpotsWeather } from "@/hooks/use-weather";
 
 export default function Index() {
   const [search, setSearch] = useState("");
@@ -11,7 +12,7 @@ export default function Index() {
   const [onlyFavourites, setOnlyFavourites] = useState(false);
   const [sortAscending, setSortAscending] = useState(true);
   const listRef = useRef<FlatList<(typeof SPOTS)[number]>>(null);
-
+  const temperatures = useSpotsWeather();
   const categories: Category[] = ["sight", "food", "park", "museum", "campus", "supermarket"];
 
   const visibleSpots = SPOTS.filter((spot) =>
@@ -89,6 +90,7 @@ export default function Index() {
             spot={item}
             isFavourite={favourites.includes(item.id)}
             onToggleFavourite={() => toggleFavourite(item.id)}
+            temperature={temperatures[item.id] ?? null}
           />
         )}
         ListEmptyComponent={

@@ -1,11 +1,18 @@
 import { Stack, useLocalSearchParams, useRouter  } from "expo-router";
-import { Linking, Pressable, ScrollView, StyleSheet, Text, Share } from "react-native";
+import { Linking, Pressable, ScrollView, StyleSheet, Text, Share, RefreshControl  } from "react-native";
+import { WeatherBox } from "@/components/weather-box";
 import { CATEGORY_EMOJI, getSpot, SPOTS } from "@/data/spots";
+import { useWeather } from "@/hooks/use-weather";
 
 export default function SpotDetails() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const spot = getSpot(id);
+
+  const { weather, loading, error, reload } = useWeather(
+    spot?.latitude ?? 0,
+    spot?.longitude ?? 0
+  );
 
   if (!spot) {
     return <Text style={styles.missing}>This spot does not exist.</Text>;
@@ -32,12 +39,17 @@ export default function SpotDetails() {
   }
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+    <ScrollView
+      style={styles.screen}
+      contentContainerStyle={styles.content}
+      refreshControl={<RefreshControl refreshing={loading} onRefresh={reload} />}
+    >
       <Stack.Screen options={{ title: spot.name }} />
       <Text style={styles.emoji}>{CATEGORY_EMOJI[spot.category]}</Text>
       <Text style={styles.name}>{spot.name}</Text>
       <Text style={styles.category}>{spot.category}</Text>
       <Text style={styles.description}>{spot.description}</Text>
+      <WeatherBox latitude={spot.latitude} longitude={spot.longitude} weather={weather} loading={loading} error={error} reload={reload}/>
       <Pressable style={styles.button} onPress={openMap}>
         <Text style={styles.buttonText}>Open in Maps</Text>
       </Pressable>
